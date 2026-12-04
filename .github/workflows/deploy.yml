@@ -20,6 +20,8 @@ jobs:
       - run: python -m pytest -q tests
   deploy:
     needs: test
+    # Runs only once AWS is set up: add the AWS_REGION repository variable to enable.
+    if: ${{ vars.AWS_REGION != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
