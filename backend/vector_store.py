@@ -86,3 +86,12 @@ def list_papers(session_id: str) -> list[str]:
 
 def search(query: str, session_id: str, k: int = 4) -> list[Document]:
     return get_vectorstore(session_id).similarity_search(query, k=k)
+
+
+def delete_session(session_id: str) -> None:
+    """Drop a session's Qdrant collection (used to clean up evaluation runs)."""
+    name = get_collection_name(session_id)
+    try:
+        qdrant_client.delete_collection(name)
+    except Exception:
+        pass

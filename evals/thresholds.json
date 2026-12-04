@@ -1,0 +1,11 @@
+{
+  "_comment": "floor = hard minimum for the mean score; max_drop = max allowed fall vs baseline.json. target = long-term goal (0.7).",
+  "metrics": {
+    "Contextual Precision": {"floor": 0.85, "max_drop": 0.08, "target": 0.7},
+    "Contextual Recall":    {"floor": 0.85, "max_drop": 0.08, "target": 0.7},
+    "Contextual Relevancy": {"floor": 0.50, "max_drop": 0.08, "target": 0.7},
+    "Answer Relevancy":     {"floor": 0.85, "max_drop": 0.08, "target": 0.7},
+    "Faithfulness":         {"floor": 0.85, "max_drop": 0.08, "target": 0.7}
+  },
+  "min_case_pass_rate": 0.4
+}

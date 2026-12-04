@@ -1,3 +1,4 @@
+import argparse
 import json
 import sys
 from pathlib import Path
@@ -24,7 +25,7 @@ from deepeval.test_case import LLMTestCase
 
 from backend.paper_loader import load_document
 from backend.rag_graph import build_graph
-from backend.vector_store import add_paper
+from backend.vector_store import add_paper, delete_session
 
 load_dotenv()
 
@@ -77,7 +78,14 @@ def run_rag_query(graph, query: str, session_id: str) -> tuple[str, list[str]]:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--limit", type=int, default=None, help="evaluate only the first N goldens (smoke run)")
+    ap.add_argument("--results", default="eval_results.json")
+    args = ap.parse_args()
+
     pairs = load_goldens() if GOLDENS_FILE.exists() else generate_goldens()
+    if args.limit:
+        pairs = pairs[: args.limit]
 
     docs = load_document(PDF_PATH)
     graph = build_graph(db_path="eval_checkpoints.db")
@@ -94,9 +102,11 @@ def main() -> None:
     for pair in pairs:
         session_id = f"evaluation_session_{uuid4()}"
         add_paper(docs, session_id)
-
-        query = pair["input"] + " as per the report in knowledge base"
-        answer, retrieval_context = run_rag_query(graph, query, session_id)
+        try:
+            query = pair["input"] + " as per the report in knowledge base"
+            answer, retrieval_context = run_rag_query(graph, query, session_id)
+        finally:
+            delete_session(session_id)
         test_cases.append(
             LLMTestCase(
                 input=pair["input"],
@@ -129,7 +139,7 @@ def main() -> None:
             ],
         })
 
-    results_path = Path("eval_results.json")
+    results_path = Path(args.results)
     results_path.write_text(json.dumps(summary, indent=2, ensure_ascii=False), encoding="utf-8")
     print(f"\nResults saved to {results_path}.")
 
