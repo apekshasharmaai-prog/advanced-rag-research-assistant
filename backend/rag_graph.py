@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from tavily import TavilyClient
 
 from backend.guardrails import sanitize_output
+from backend.models import ClaimVerificationResult, RelevancyDecision, RouterDecision
 from backend.reranker import (
     RERANK_TOP_N,
     RETRIEVAL_CANDIDATES,
@@ -26,7 +27,6 @@ from backend.reranker import (
     rerank,
     reranker_enabled,
 )
-from backend.models import ClaimVerificationResult, RelevancyDecision, RouterDecision
 from backend.vector_store import search as vs_search
 
 load_dotenv()
