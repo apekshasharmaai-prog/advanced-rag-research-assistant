@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -93,5 +94,5 @@ def delete_session(session_id: str) -> None:
     name = get_collection_name(session_id)
     try:
         qdrant_client.delete_collection(name)
-    except Exception:
-        pass
+    except Exception:  # best-effort cleanup; never fail an eval run because of it
+        logging.getLogger(__name__).warning("Could not delete collection %s", name, exc_info=True)

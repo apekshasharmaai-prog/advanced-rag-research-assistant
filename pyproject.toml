@@ -27,3 +27,11 @@ dependencies = [
     "streamlit>=1.57.0",
     "tavily-python>=0.7.24",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+# Pinned so CI does not change when ruff updates its defaults.
+select = ["E4", "E7", "E9", "F", "I"]

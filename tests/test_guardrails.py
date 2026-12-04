@@ -1,7 +1,12 @@
 import pytest
 
-from backend.guardrails import (GuardrailViolation, sanitize_output, validate_source_url,
-                                validate_upload, validate_user_query)
+from backend.guardrails import (
+    GuardrailViolation,
+    sanitize_output,
+    validate_source_url,
+    validate_upload,
+    validate_user_query,
+)
 
 
 def test_query_ok():
