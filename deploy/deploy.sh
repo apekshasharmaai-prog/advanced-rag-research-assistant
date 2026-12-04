@@ -9,6 +9,7 @@ get() { aws ssm get-parameter --region "$REGION" --with-decryption --name "/pape
 docker rm -f paperlens 2>/dev/null || true
 docker run -d --name paperlens --restart unless-stopped -p 80:8501 \
   -e OPENAI_API_KEY="$(get OPENAI_API_KEY)" -e TAVILY_API_KEY="$(get TAVILY_API_KEY)" \
+  -e COHERE_API_KEY="$(get COHERE_API_KEY)" \
   -e QDRANT_URL="$(get QDRANT_URL)" -e QDRANT_API_KEY="$(get QDRANT_API_KEY)" \
   -e LANGSMITH_TRACING=true -e LANGSMITH_API_KEY="$(get LANGSMITH_API_KEY)" -e LANGSMITH_PROJECT=paperlens \
   "$IMAGE"

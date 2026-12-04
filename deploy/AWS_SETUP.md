@@ -11,10 +11,10 @@ Streamlit needs WebSockets, so App Runner/Lambda are a poor fit. This uses one E
    - `ecr:GetAuthorizationToken`, `ecr:BatchGetImage`, `ecr:GetDownloadUrlForLayer` on the repo
    - `ssm:GetParameter` on `arn:aws:ssm:<REGION>:<ACCOUNT>:parameter/paperlens/*` and `kms:Decrypt`
 4. **Secrets** in Parameter Store (SecureString):
-   `aws ssm put-parameter --type SecureString --name /paperlens/OPENAI_API_KEY --value ...` for OPENAI_API_KEY, TAVILY_API_KEY, QDRANT_URL, QDRANT_API_KEY, LANGSMITH_API_KEY.
+   `aws ssm put-parameter --type SecureString --name /paperlens/OPENAI_API_KEY --value ...` for OPENAI_API_KEY, TAVILY_API_KEY, COHERE_API_KEY, QDRANT_URL, QDRANT_API_KEY, LANGSMITH_API_KEY.
 5. **GitHub OIDC role** (no long-lived AWS keys): create the GitHub OIDC identity provider (`token.actions.githubusercontent.com`) and a role trusting
    `repo:apekshasharmaai-prog/advanced-rag-research-assistant:ref:refs/heads/main`, with permissions: ECR push to `paperlens`, `ssm:SendCommand` (on the instance + `AWS-RunShellScript`), `ssm:GetCommandInvocation`.
-6. **GitHub settings**: Secrets `AWS_ROLE_ARN`, `OPENAI_API_KEY`, `TAVILY_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`; Variable `AWS_REGION`.
+6. **GitHub settings**: Secrets `AWS_ROLE_ARN`, `OPENAI_API_KEY`, `TAVILY_API_KEY`, `COHERE_API_KEY`, `QDRANT_URL`, `QDRANT_API_KEY`; Variable `AWS_REGION`.
 
 ## Verify
 - Push to `main` -> Actions "Deploy to AWS" is green -> open `http://<EC2 public IP>`.

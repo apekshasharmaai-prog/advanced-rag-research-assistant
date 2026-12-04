@@ -85,7 +85,7 @@ def list_papers(session_id: str) -> list[str]:
     return titles
 
 
-def search(query: str, session_id: str, k: int = 4) -> list[Document]:
+def search(query: str, session_id: str, k: int = 3) -> list[Document]:
     return get_vectorstore(session_id).similarity_search(query, k=k)
 
 
