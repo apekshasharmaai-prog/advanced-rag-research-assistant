@@ -11,9 +11,12 @@ import logging
 import os
 import re
 
-from dotenv import load_dotenv
+try:  # optional: CI runs the unit tests with only pytest installed
+    from dotenv import load_dotenv
 
-load_dotenv()  # so RERANK_* / COHERE_* values in .env apply even if this imports first
+    load_dotenv()  # so RERANK_* / COHERE_* values in .env apply even if this imports first
+except ImportError:
+    pass
 
 logger = logging.getLogger(__name__)
 
