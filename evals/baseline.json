@@ -1,0 +1,11 @@
+{
+  "metrics": {
+    "Contextual Precision": 0.9783333333333333,
+    "Contextual Recall": 1.0,
+    "Contextual Relevancy": 0.5755707020125487,
+    "Answer Relevancy": 0.9909090909090909,
+    "Faithfulness": 0.9809193121693122
+  },
+  "case_pass_rate": 0.5,
+  "cases": 10
+}

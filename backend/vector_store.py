@@ -1,3 +1,4 @@
+import logging
 import os
 
 from dotenv import load_dotenv
@@ -84,5 +85,14 @@ def list_papers(session_id: str) -> list[str]:
     return titles
 
 
-def search(query: str, session_id: str, k: int = 4) -> list[Document]:
+def search(query: str, session_id: str, k: int = 3) -> list[Document]:
     return get_vectorstore(session_id).similarity_search(query, k=k)
+
+
+def delete_session(session_id: str) -> None:
+    """Drop a session's Qdrant collection (used to clean up evaluation runs)."""
+    name = get_collection_name(session_id)
+    try:
+        qdrant_client.delete_collection(name)
+    except Exception:  # best-effort cleanup; never fail an eval run because of it
+        logging.getLogger(__name__).warning("Could not delete collection %s", name, exc_info=True)

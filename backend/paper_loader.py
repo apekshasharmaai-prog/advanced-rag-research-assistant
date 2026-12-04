@@ -8,10 +8,12 @@ from langchain_community.document_loaders import PyMuPDFLoader, TextLoader, WebB
 from langchain_core.documents import Document
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 
+from backend.guardrails import validate_source_url
+
 _ARXIV_ID_RE = re.compile(r"(\d{4}\.\d{4,5}(?:v\d+)?)")
 
-CHUNK_SIZE = 1000
-CHUNK_OVERLAP = 200
+CHUNK_SIZE = 600
+CHUNK_OVERLAP = 120
 
 _splitter = RecursiveCharacterTextSplitter(
     chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP, add_start_index=True
@@ -43,6 +45,7 @@ def load_markdown(file_path: str) -> list[Document]:
 
 
 def load_webpage(url: str) -> list[Document]:
+    validate_source_url(url)
     docs = WebBaseLoader(url, requests_kwargs={"timeout": 30}).load()
     title = (docs[0].metadata.get("title") or url) if docs else url
     return _stamp_title(_splitter.split_documents(docs), title)

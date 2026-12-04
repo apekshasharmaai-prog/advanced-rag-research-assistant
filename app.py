@@ -9,6 +9,7 @@ from langchain_core.messages import HumanMessage
 from langchain_openai import ChatOpenAI
 
 from backend.btw_handler import handle_btw
+from backend.guardrails import GuardrailViolation, validate_source_url, validate_upload, validate_user_query
 from backend.paper_loader import load_arxiv, load_document, load_webpage
 from backend.rag_graph import build_graph
 from backend.vector_store import add_paper, list_papers
@@ -210,6 +211,7 @@ with st.sidebar:
                     suffix = Path(f.name).suffix
                     tmp_path = None
                     try:
+                        validate_upload(f.name, f.size)
                         with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
                             tmp.write(f.read())
                             tmp_path = tmp.name
@@ -243,6 +245,7 @@ with st.sidebar:
             with st.spinner("Loading web pages…"):
                 for url in urls:
                     try:
+                        validate_source_url(url)
                         docs = load_webpage(url)
                         add_paper(docs, active_sid)
                         st.success(f"Loaded: {url[:60]}")
@@ -309,6 +312,11 @@ for msg in st.session_state.chats.get(active_sid, []):
 
 # ── Chat input ─────────────────────────────────────────────────────────────────
 if prompt := st.chat_input("Ask about your papers, verify a claim, or search the web…"):
+    try:
+        validate_user_query(prompt)
+    except GuardrailViolation as _gv:
+        st.error(str(_gv))
+        st.stop()
     is_btw = prompt.strip().lower().startswith("/btw")
 
     if is_btw:

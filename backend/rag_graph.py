@@ -18,7 +18,15 @@ from langgraph.types import Command
 from pydantic import BaseModel, Field
 from tavily import TavilyClient
 
+from backend.guardrails import sanitize_output
 from backend.models import ClaimVerificationResult, RelevancyDecision, RouterDecision
+from backend.reranker import (
+    RERANK_TOP_N,
+    RETRIEVAL_CANDIDATES,
+    is_junk_chunk,
+    rerank,
+    reranker_enabled,
+)
 from backend.vector_store import search as vs_search
 
 load_dotenv()
@@ -79,9 +87,14 @@ def router_node(state: RAGState) -> dict:
 
 # ── Tool schemas ──────────────────────────────────────────────────────────────
 
+# Hard cap on chunks per retrieval call. The agent chooses k itself, so the cap is
+# enforced in code rather than relying on the prompt (keeps context focused).
+MAX_RETRIEVAL_K = 5
+
+
 class RetrieverInput(BaseModel):
     query: str = Field(description="Semantic query to search research paper chunks")
-    k: int = Field(default=4, ge=1, le=10, description="Number of chunks to retrieve")
+    k: int = Field(default=3, ge=1, le=10, description="Number of chunks to retrieve (capped at 5)")
 
 
 class WebSearchInput(BaseModel):
@@ -100,13 +113,23 @@ def retrieve_from_vectorstore(
     tool_call_id: Annotated[str, InjectedToolCallId],
 ) -> list:
     """Search the uploaded research paper vector store for relevant passages."""
-    docs = vs_search(query=query, session_id=session_id, k=k)
+    if reranker_enabled():
+        # Retrieve wide for recall, drop bibliography noise, rerank for relevancy.
+        candidates = vs_search(query=query, session_id=session_id, k=RETRIEVAL_CANDIDATES)
+        candidates = [d for d in candidates if not is_junk_chunk(d.page_content)]
+        docs = rerank(query, candidates, top_n=RERANK_TOP_N)
+    else:
+        k = min(k, MAX_RETRIEVAL_K)
+        docs = vs_search(query=query, session_id=session_id, k=k)
     if not docs:
         return [ToolMessage(content="No relevant documents found in the vector store.", tool_call_id=tool_call_id)]
-    summary = f"Retrieved {len(docs)} chunk(s) from the vector store."
+    # Drop chunks already retrieved in earlier calls (retries/rewrites) to avoid duplicates.
+    seen = {d.page_content for d in (current_docs or [])}
+    new_docs = [d for d in docs if d.page_content not in seen]
+    summary = f"Retrieved {len(new_docs)} new chunk(s) from the vector store."
     return [
         ToolMessage(content=summary, tool_call_id=tool_call_id),
-        Command(update={"retrieved_docs": (current_docs or []) + docs}),
+        Command(update={"retrieved_docs": (current_docs or []) + new_docs}),
     ]
 
 
@@ -148,7 +171,7 @@ RETRIEVE_SYSTEM = (
     "1. retrieve_from_vectorstore — searches the uploaded paper collection.\n"
     "   You decide:\n"
     "   - query: the semantic search query (phrase it to best match relevant paper chunks)\n"
-    "   - k: how many chunks to retrieve (1–10; use more for broad questions, fewer for specific ones)\n\n"
+    "   - k: how many chunks to retrieve (1–5; values above 5 are capped; use fewer for specific questions)\n\n"
     "2. web_search — searches the live web via Tavily.\n"
     "   You decide:\n"
     "   - optimized_query: rewrite the user's question as a concise, keyword-rich web search query\n"
@@ -203,7 +226,8 @@ def agent_node(state: RAGState) -> dict:
 def relevancy_check_node(state: RAGState) -> dict:
     query = state["query"]
     docs = state.get("retrieved_docs") or []
-    doc_snippets = "\n\n---\n\n".join(doc.page_content[:300] for doc in docs[:3])
+    # Show the checker whole chunks: truncating to 300 chars hid answers that sit later in a chunk.
+    doc_snippets = "\n\n---\n\n".join(doc.page_content[:800] for doc in docs[:5])
     if not doc_snippets:
         return {"is_relevant": False}
     prompt = (
@@ -353,6 +377,7 @@ def generate_answer_node(state: RAGState) -> dict:
         prompt = f"Answer from your knowledge.\n\nQuestion: {query}"
         answer = llm.invoke([{"role": "user", "content": prompt}]).content
 
+    answer = sanitize_output(answer)
     return {"answer": answer, "messages": [AIMessage(content=answer)]}
 
 
