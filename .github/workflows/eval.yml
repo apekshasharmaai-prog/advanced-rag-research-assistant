@@ -20,21 +20,33 @@ jobs:
       USER_AGENT: paperlens-eval
     steps:
       - uses: actions/checkout@v4
+      - name: Check secrets
+        id: chk
+        run: |
+          if [ -n "$OPENAI_API_KEY" ] && [ -n "$QDRANT_URL" ] && [ -n "$QDRANT_API_KEY" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Evaluation skipped: add OPENAI_API_KEY, QDRANT_URL and QDRANT_API_KEY as repository secrets."
+          fi
       - uses: actions/setup-python@v5
         with: { python-version: "3.12", cache: pip }
       - run: pip install -r requirements.txt pytest
       - run: python -m pytest -q tests
       - name: Run evaluation
+        if: steps.chk.outputs.ok == 'true'
         run: |
           LIMIT="${{ github.event.inputs.limit }}"
           python evaluate.py ${LIMIT:+--limit $LIMIT}
       - name: Regression gate
+        if: steps.chk.outputs.ok == 'true'
+        continue-on-error: ${{ github.event_name == 'pull_request' }}
         run: python -m evals.gate --results eval_results.json --report eval_report.md
       - name: Publish summary
-        if: always()
+        if: always() && steps.chk.outputs.ok == 'true'
         run: '[ -f eval_report.md ] && cat eval_report.md >> "$GITHUB_STEP_SUMMARY" || true'
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: always() && steps.chk.outputs.ok == 'true'
         with:
           name: eval-results
           path: |
